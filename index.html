@@ -68,7 +68,7 @@ summary{font-weight:700;cursor:pointer;color:var(--blue)}
 <body>
 <header><div class="wrap"><nav>
 <img src="WhatsApp Image 2026-11-11 at 20.50.08.jpeg" alt="Logo RuangIzin" onclick="go('beranda')">
-<a class="l" onclick="go('beranda')">Beranda</a><a class="l" onclick="go('layanan')">Layanan</a><a class="l" onclick="go('cek')">Cek Izin</a><a class="l" onclick="go('merek')">Cek Merek</a><a class="l" onclick="go('info')">Regulasi</a><a class="l" onclick="go('ulasan')">Ulasan</a><a class="l" onclick="go('admin')">Admin</a>
+<a class="l" onclick="go('beranda')">Beranda</a><a class="l" onclick="go('layanan')">Layanan</a><a class="l" onclick="go('cek')">Cek Izin</a><a class="l" onclick="go('merek')">Cek Merek</a><a class="l" onclick="go('info')">Regulasi</a><a class="l" onclick="go('ulasan')">Ulasan</a>
 <a class="btn sm" onclick="go('keranjang')">Keranjang (<span id="cc">0</span>)</a>
 </nav></div></header>
 
@@ -144,7 +144,7 @@ summary{font-weight:700;cursor:pointer;color:var(--blue)}
 </main>
 
 <a class="wa" id="waFloat" target="_blank">WhatsApp</a>
-<footer><div class="wrap"><b>RuangIzin</b> – Satu Ruang, Semua Urusan Legalitas Usaha.<br>Wilayah layanan: Provinsi Jawa Tengah. <a href="#" onclick="go('info');return false">Regulasi</a><br><br>
+<footer><div class="wrap"><b>RuangIzin</b> – Satu Ruang, Semua Urusan Legalitas Usaha.<br>Wilayah layanan: Provinsi Jawa Tengah. <a href="#" onclick="go('info');return false">Regulasi</a> · <a href="#admin" onclick="go('admin');return false">Admin</a><br><br>
 <small style="color:#fff">RuangIzin merupakan penyedia jasa konsultasi dan pendampingan administrasi perizinan usaha. RuangIzin bukan instansi pemerintah dan tidak memiliki kewenangan menerbitkan izin. Keputusan penerbitan perizinan sepenuhnya menjadi kewenangan instansi terkait.</small></div></footer>
 
 <div class="modal" id="md" onclick="if(event.target===this)this.classList.remove('on')"><div class="box" id="mb"></div></div>
@@ -157,7 +157,7 @@ const ST=["Menunggu pembayaran","Pembayaran terverifikasi","Menunggu dokumen","D
 const SUPABASE_URL="https://byegqjkzjsqmtxxjrwvi.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_FZoKUsHqlX4EbAXrxFm1BA_ohQofPqb";
 const supabaseClient=window.supabase&&SUPABASE_URL.startsWith("https://")&&!SUPABASE_URL.includes("YOUR_")&&!SUPABASE_ANON_KEY.includes("YOUR_")
- ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)
+ ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false}})
  : null;
 const DEF_SVC=[
 {id:"nib",n:"NIB",min:149999,max:149999,d:"Nomor Induk Berusaha lewat OSS.",gov:"Penerbitan NIB di OSS pada dasarnya tidak dipungut biaya pemerintah.",inc:["Konsultasi KBLI","Pemeriksaan data usaha","Pendampingan OSS","Pemeriksaan hasil"],doc:["KTP pemilik usaha","Email aktif","Nomor WhatsApp","Alamat usaha","Bidang usaha/KBLI jika diketahui"],est:"Indikatif 1–3 hari kerja setelah dokumen lengkap",law:"PP 28/2025 Pasal 4; UU 6/2023"},
@@ -288,13 +288,59 @@ async function addRev(){if(!supabaseClient){alert("Verifikasi ulasan belum terse
  if(error){alert(`Verifikasi pesanan gagal: ${error.message}`);return;}
  const order=data?.[0];if(!order){alert("Ulasan hanya untuk pesanan selesai. Periksa nomor pesanan dan email.");return}
  r.push({o:id,n:order.customer_name,u:order.business_label,s:order.service_names.join(", "),t:$("rtx").value.slice(0,500),r:+$("rst").value});sv("rev",r);renderRev();$("rtx").value="";}
+let ga4Metrics=null,ga4Error="",ga4Loading=false,ga4RefreshTimer=null,ga4LastUpdated=null;
+function ga4MetricCards(metrics){return `<div class="grid"><div class="card"><b>${Number(metrics.activeUsers).toLocaleString("id-ID")}</b>Active Users</div><div class="card"><b>${Number(metrics.pageViews).toLocaleString("id-ID")}</b>Page Views</div><div class="card"><b>${Number(metrics.sessions).toLocaleString("id-ID")}</b>Sessions</div><div class="card"><b>${(Number(metrics.engagementRate)*100).toLocaleString("id-ID",{maximumFractionDigits:1})}%</b>Engagement Rate</div></div>`;}
+function renderGa4Panel(){
+ const panel=$("ga4Panel");if(!panel)return;
+ const source=ga4Metrics?.source==="fallback"?"Mode Preview":"Live GA4 API";
+ let content=ga4Error?`<p class="note">${esc(ga4Error)}</p>`:"";
+ if(ga4Metrics){
+  const eventNames=[...new Set([...ga4Metrics.realtime.events,...ga4Metrics.periods.week.events,...ga4Metrics.periods.month.events].map(event=>event.name))];
+  const eventRows=eventNames.map(name=>{
+   const eventFor=(events)=>events.find(event=>event.name===name)||{count:0,keyEvents:0};
+   const live=eventFor(ga4Metrics.realtime.events),week=eventFor(ga4Metrics.periods.week.events),month=eventFor(ga4Metrics.periods.month.events);
+   return `<tr><td>${esc(name)}</td><td>${live.count.toLocaleString("id-ID")}</td><td>${week.count.toLocaleString("id-ID")}</td><td>${week.keyEvents.toLocaleString("id-ID")}</td><td>${month.count.toLocaleString("id-ID")}</td><td>${month.keyEvents.toLocaleString("id-ID")}</td></tr>`;
+  }).join("");
+  content+=`<h4>Realtime GA4 · 30 menit terakhir</h4><div class="grid"><div class="card"><b>${Number(ga4Metrics.realtime.activeUsers).toLocaleString("id-ID")}</b>Active Users</div></div>
+  <h4 style="margin-top:20px">Akumulasi 7 hari terakhir</h4>${ga4MetricCards(ga4Metrics.periods.week.metrics)}
+  <h4 style="margin-top:20px">Akumulasi 30 hari terakhir</h4>${ga4MetricCards(ga4Metrics.periods.month.metrics)}
+  <h4 style="margin-top:20px">Event & key events</h4><div style="overflow-x:auto"><table><thead><tr><th>Event GA4</th><th>30 menit</th><th>7 hari</th><th>Key events (7 hari)</th><th>30 hari</th><th>Key events (30 hari)</th></tr></thead><tbody>${eventRows||"<tr><td colspan=\"6\">Belum ada event pada periode ini.</td></tr>"}</tbody></table></div>`;
+ }else if(ga4Loading)content+=`<p class="mut">Memuat metrik GA4…</p>`;
+ else if(!ga4Error)content=`<p class="mut">Metrik GA4 belum dimuat.</p>`;
+ const updated=ga4LastUpdated?` · Diperbarui ${ga4LastUpdated.toLocaleTimeString("id-ID")}`:"";
+ panel.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between"><div><h3>Matrik Trafik & Analitik Web (GA4)</h3><span class="tag">${source}${updated}</span></div><button class="btn sm" onclick="loadGa4Metrics()" ${ga4Loading?"disabled":""}>Refresh Data GA4</button></div>${content}`;
+}
+async function loadGa4Metrics(){
+ if(!adm||ga4Loading||!supabaseClient)return;
+ ga4Loading=true;ga4Error="";renderGa4Panel();
+ try{
+  const {data:{session},error}=await supabaseClient.auth.getSession();if(error)throw error;
+  if(!session)throw new Error("Sesi admin tidak tersedia. Silakan masuk kembali.");
+  const response=await fetch("/api/ga4-metrics",{headers:{Authorization:`Bearer ${session.access_token}`}});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Gagal memuat data GA4.");
+  ga4Metrics=result;ga4LastUpdated=new Date();
+ }catch(error){ga4Error=`Gagal memuat data GA4: ${error.message||error}`;}
+ finally{ga4Loading=false;renderGa4Panel();}
+}
+function mountGa4Panel(){
+ if(!adm)return;
+ let panel=$("ga4Panel");
+ if(!panel){panel=document.createElement("section");panel.id="ga4Panel";panel.className="card w";panel.style.marginTop="24px";$("adm").append(panel);}
+ renderGa4Panel();
+ if(!ga4Metrics&&!ga4Loading&&!ga4Error)loadGa4Metrics();
+ if(!ga4RefreshTimer)ga4RefreshTimer=setInterval(()=>{if(adm&&$("admin").classList.contains("on"))loadGa4Metrics();},60000);
+}
+function stopGa4Refresh(){
+ if(ga4RefreshTimer){clearInterval(ga4RefreshTimer);ga4RefreshTimer=null;}
+ ga4Metrics=null;ga4Error="";ga4LastUpdated=null;
+}
 function renderAdm(){const a=$("adm");
- if(!adm){a.innerHTML=`<h2>Admin</h2><p class="mut">Masuk dengan akun admin Supabase.</p>${adminNotice?`<p class="note">${esc(adminNotice)}</p>`:""}<label>Email admin</label><input id="adminEmail" type="email" autocomplete="username" style="max-width:320px"><label>Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" style="max-width:320px"><button class="btn" onclick="loginAdmin()">Masuk</button>`;return}
+ if(!adm){stopGa4Refresh();a.innerHTML=`<h2>Admin</h2><p class="mut">Masuk dengan akun admin Supabase.</p>${adminNotice?`<p class="note">${esc(adminNotice)}</p>`:""}<label>Email admin</label><input id="adminEmail" type="email" autocomplete="username" style="max-width:320px"><label>Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" style="max-width:320px"><button class="btn" onclick="loginAdmin()">Masuk</button>`;return}
  const paid=orders.filter(o=>o.paid),om=paid.reduce((s,o)=>s+(orderTotal(o)??0),0);
  a.innerHTML=`<h2>Dashboard Admin</h2>${adminNotice?`<p class="note">${esc(adminNotice)}</p>`:""}<div class="grid"><div class="card"><b>${orders.length}</b>Pesanan</div><div class="card"><b>${rp(om)}</b>Omzet jasa (sudah dibayar, tanpa biaya pemerintah)</div><div class="card"><b>${orders.filter(o=>o.st===5).length}</b>Perlu revisi</div></div>
  <h3 style="margin-top:24px">Pesanan</h3><p class="mut">Perubahan tersinkronisasi ke admin lain dan statistik publik.</p><div style="overflow-x:auto"><table><thead><tr><th>Pesanan dan rincian</th><th>Status</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>${orders.map(o=>`<tr><td><b>${esc(orderText(o.id,"Nomor pesanan belum tersedia"))}</b><br><small>Atas nama ${esc(orderText(o.nama,"Nama belum tersedia"))}</small><ol>${orderItems(o).map(item=>`<li><b>${esc(orderText(item.n??item.name,"Layanan belum tersedia"))}</b><br><small>Rincian: ${esc(orderItemDetail(item))}</small><br><small>Nominal item: ${esc(moneyLabel(item.p??item.price))}</small></li>`).join("")||"<li>Rincian item belum tersedia pada data pesanan lama.</li>"}</ol><b class="price">Total: ${esc(moneyLabel(orderTotal(o)))}</b></td><td><select data-order-id="${esc(o.id)}" onchange="chSt(this.dataset.orderId,this.value)">${ST.map((s,k)=>`<option value="${k}" ${k===o.st?"selected":""}>${esc(s)}</option>`).join("")}</select></td><td><input placeholder="Catatan" value="${esc(o.note||"")}" data-order-id="${esc(o.id)}" onchange="chNote(this.dataset.orderId,this.value)"></td><td><button class="btn sm alt" data-order-id="${esc(o.id)}" onclick="copyConfirmation(this.dataset.orderId,this)">Salin Format Konfirmasi</button></td></tr>`).join("")||"<tr><td colspan=\"4\">Belum ada pesanan.</td></tr>"}</tbody></table></div>
  <h3 style="margin-top:24px">Harga layanan</h3><table>${svc.map((s,i)=>`<tr><td>${esc(s.n)}</td><td><input type="number" value="${s.min}" onchange="if(svc[${i}].min===svc[${i}].max)svc[${i}].max=+this.value;svc[${i}].min=+this.value;sv('svc',svc)"></td></tr>`).join("")}</table>
- <button class="btn alt" style="margin-top:20px" onclick="logoutAdmin()">Keluar</button>`;}
+ <button class="btn alt" style="margin-top:20px" onclick="logoutAdmin()">Keluar</button>`;mountGa4Panel();}
 async function copyConfirmation(id,button){const order=orders.find(o=>o.id===id);if(!order){alert("Data pesanan tidak ditemukan.");return;}
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(confirmationText(order));
   else{const field=document.createElement("textarea");field.value=confirmationText(order);field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Fitur salin tidak tersedia.");}
