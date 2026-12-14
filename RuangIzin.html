@@ -58,6 +58,12 @@ footer a{color:var(--pink)}
 .pg{display:none}.pg.on{display:block}
 details{background:var(--cream);border-radius:12px;padding:12px 16px;margin-top:10px}
 summary{font-weight:700;cursor:pointer;color:var(--blue)}
+.terms-copy{display:grid;gap:16px;margin:20px 0}
+.terms-copy ul{padding-left:22px}
+.terms-copy li+li{margin-top:6px}
+.terms-check{display:flex;align-items:flex-start;gap:10px;margin:20px 0}
+.terms-check input{width:auto;flex:0 0 auto;margin-top:5px}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
 @media(max-width:700px){.stats{grid-template-columns:1fr}.hide-m{display:none}}
 @media(max-width:700px){.looker-frame-wrap{height:72vh;min-height:460px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -143,6 +149,34 @@ summary{font-weight:700;cursor:pointer;color:var(--blue)}
 <label for="rtx">Ulasan</label><textarea id="rtx" rows="3" maxlength="1000" placeholder="Ceritakan pengalaman Anda"></textarea>
 <br><br><button class="btn" onclick="addRev()">Kirim ulasan</button></div></section>
 
+<!-- KETENTUAN & PRIVASI -->
+<section class="pg" id="ketentuan"><div class="wrap"><h2>Ketentuan Layanan &amp; Penggunaan Data</h2>
+<p>Sebelum mengisi pemesanan, baca ringkasan ini tentang layanan dan data yang digunakan. Pilihan paket di keranjang tersimpan di browser Anda; data pemesanan baru dikirim ke database saat Anda mengirim formulir pemesanan.</p>
+<div class="terms-copy">
+ <article class="card w"><h3>Data pemesanan yang disimpan</h3><ul>
+  <li>Nama lengkap, email, nomor WhatsApp, nama dan jenis usaha, kota/kabupaten, serta alamat usaha.</li>
+  <li>Layanan/paket yang dipilih, rincian layanan, nominal, nomor pesanan, waktu pemesanan, status proses, status pembayaran, dan catatan admin.</li>
+ </ul><p>Data ini disimpan di database Supabase agar tim RuangIzin dapat menghubungi Anda, mengelola pesanan, mendampingi proses, memberi pembaruan, dan memenuhi kebutuhan administrasi layanan.</p></article>
+ <article class="card w"><h3>Penggunaan dan akses</h3><ul>
+  <li>Data pesanan hanya digunakan untuk menanggapi permintaan dan menjalankan layanan yang Anda pilih, komunikasi terkait pesanan, serta pencatatan administrasi. Data pesanan tidak dijual atau digunakan untuk promosi tanpa persetujuan terpisah.</li>
+  <li>Admin RuangIzin yang berwenang dapat melihat dan memperbarui data pesanan. Jika pengurusan memerlukan pengiriman data ke instansi atau pihak terkait, tim akan menjelaskan kebutuhan tersebut kepada Anda.</li>
+  <li>Website tidak menyediakan unggah dokumen. Dokumen dikirim melalui WhatsApp; saat Anda membuka WhatsApp, informasi yang Anda kirim diproses sesuai layanan dan kebijakan WhatsApp.</li>
+ </ul></article>
+ <article class="card w"><h3>Layanan pihak ketiga dan data lain</h3><ul>
+  <li>Supabase digunakan untuk menyimpan data pesanan, ulasan, dan komentar.</li>
+  <li>Google Tag Manager dan Google Analytics digunakan untuk mengukur penggunaan website, seperti halaman yang dibuka serta informasi teknis/perangkat. Data analitik ini diproses oleh Google sesuai kebijakan dan pengaturan cookies Google.</li>
+  <li>Jika Anda menulis ulasan atau komentar, nama, isi, rating (untuk ulasan), dan waktu kirim ditampilkan secara publik di website. Jangan masukkan informasi pribadi atau rahasia ke dalamnya.</li>
+ </ul><p>Data disimpan selama diperlukan untuk menangani layanan dan administrasi terkait. Anda dapat meminta akses, koreksi, atau penghapusan data melalui <a href="https://wa.me/6282317100424" target="_blank" rel="noopener noreferrer">WhatsApp RuangIzin</a>; permintaan dapat tunduk pada kewajiban pencatatan yang berlaku.</p></article>
+ <article class="card w"><h3>Ketentuan layanan</h3><ul>
+  <li>RuangIzin adalah penyedia konsultasi dan pendampingan, bukan instansi pemerintah. Keputusan dan waktu penerbitan izin berada pada instansi terkait; hasil tidak dapat dijamin.</li>
+  <li>Harga yang ditampilkan adalah biaya jasa RuangIzin. PNBP, retribusi, uji laboratorium, dan biaya pihak ketiga tidak termasuk kecuali dinyatakan secara khusus.</li>
+  <li>Anda bertanggung jawab memastikan informasi yang diberikan benar dan berhak membagikan dokumen yang diperlukan untuk layanan.</li>
+ </ul></article>
+</div>
+<label class="terms-check"><input id="termsAgree" type="checkbox" onchange="$('termsContinue').disabled=!this.checked"><span>Saya telah membaca dan menyetujui ketentuan layanan serta pemberitahuan penggunaan data di atas.</span></label>
+<div class="row"><button class="btn" id="termsContinue" onclick="continueAfterTerms()" disabled>Setuju &amp; lanjut ke pemesanan</button><button class="btn alt" onclick="go('layanan')">Kembali ke layanan</button></div>
+</div></section>
+
 <!-- KERANJANG -->
 <section class="pg" id="keranjang"><div class="wrap"><h2>Keranjang &amp; Checkout</h2><div id="cart"></div></div></section>
 
@@ -204,7 +238,7 @@ function orderItemDetail(item){const value=item.detail??item.description??item.d
 function confirmationText(o){const items=orderItems(o),name=orderText(o?.nama,"Nama belum tersedia"),id=orderText(o?.id,"Nomor pesanan belum tersedia");
  const lines=items.length?items.map((item,index)=>`${index+1}. ${orderText(item.n??item.name,"Layanan belum tersedia")}\n   Rincian: ${orderItemDetail(item)}\n   Nominal item: ${moneyLabel(item.p??item.price)}`):["Rincian item belum tersedia pada data pesanan."];
  return `Halo Tim RuangIzin, saya ingin mengonfirmasi pembayaran melalui QRIS.\n\nAtas nama: ${name}\nNomor pesanan: ${id}\nPesanan / layanan:\n${lines.join("\n")}\n\nJumlah / total pembayaran: ${moneyLabel(orderTotal(o))}\n\nMohon konfirmasi penerimaan pembayaran dan pesanan saya. Terima kasih.`;}
-let svc=ld("svc",DEF_SVC),pkt=ld("pkt",DEF_PKT),orders=[],cart=ld("cart",[]),adm=false,adminNotice="",orderChannel=null,statsChannel=null,latestStats=null;
+let svc=ld("svc",DEF_SVC),pkt=ld("pkt",DEF_PKT),orders=[],cart=ld("cart",[]),adm=false,adminNotice="",orderChannel=null,statsChannel=null,latestStats=null,termsAccepted=false;
 if(!ld("fee_update_20261111",false)){
  const fees={nib:149999,halal:199999,pirt:149999,hki:349999,bpom:499999,slhs:949999,sdku:199999,sni:499999};
  svc=svc.map(s=>fees[s.id]===undefined?s:{...s,min:fees[s.id],max:fees[s.id],q:undefined});
@@ -215,7 +249,8 @@ const WA_NUMBER="6282317100424";
 const wa=t=>`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t)}`;
 const priceTxt=s=>s.q?`Mulai dari ${rp(s.min)}`:s.min===s.max?rp(s.min):`${rp(s.min)} – ${rp(s.max)}`;
 
-function go(id){document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id===id));scrollTo(0,0);location.hash=id;
+function go(id){if(id==="keranjang"&&cart.length&&!termsAccepted)id="ketentuan";
+ document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id===id));scrollTo(0,0);location.hash=id;
  if(id==="keranjang")renderCart();if(id==="admin")renderAdm();if(id==="beranda")stats();if(id==="ulasan")loadReviews();}
 function links(){const m="Halo RuangIzin, saya ingin berkonsultasi mengenai legalitas usaha saya.";
  ["waHero","waFloat"].forEach(i=>$(i).href=wa(m));$("waMerek").href=wa("Halo RuangIzin, saya ingin konsultasi pendaftaran merek.");}
@@ -256,14 +291,16 @@ function renderSvc(){const q=$("q").value.toLowerCase(),mx=+$("mx").value;
 function detail(id){const s=svc.find(x=>x.id===id);
  $("mb").innerHTML=`<h2>${esc(s.n)}</h2><p>${esc(s.d)}</p><p class="price">${priceTxt(s)} <small>(jasa RuangIzin)</small></p><h3>Jasa yang diberikan</h3><ul>${s.inc.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><h3>Dokumen yang disiapkan</h3><ul>${s.doc.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><h3>Biaya pemerintah / pihak ketiga</h3><p>${esc(s.gov)}</p><h3>Estimasi</h3><p>${esc(s.est)}</p><h3>Dasar hukum</h3><p>${esc(s.law)}</p><div class="row"><button class="btn" onclick="add('${s.id}');$('md').classList.remove('on')">Pesan Sekarang</button><a class="btn alt" target="_blank" href="${wa("Halo RuangIzin, saya ingin konsultasi layanan "+s.n+".")}">Konsultasi</a></div>`;$("md").classList.add("on");}
 function add(id){if(!cart.includes(id))cart.push(id);sv("cart",cart);$("cc").textContent=cart.length;go("keranjang");}
+function continueAfterTerms(){if(!$("termsAgree").checked){alert("Centang persetujuan untuk melanjutkan pemesanan.");return;}termsAccepted=true;go("keranjang");}
 function items(){return cart.map(id=>svc.find(s=>s.id===id)?{id,n:svc.find(s=>s.id===id).n,detail:svc.find(s=>s.id===id).d,p:svc.find(s=>s.id===id).min,q:svc.find(s=>s.id===id).q,docs:[[svc.find(s=>s.id===id).n,svc.find(s=>s.id===id).doc]]}:(p=>({id,n:"Paket "+p.n,detail:p.i,p:p.p,docs:p.s.map(x=>{const s=svc.find(y=>y.id===x);return[s.n,s.doc]})}))(pkt.find(x=>x.id===id)));}
 function renderCart(){$("cc").textContent=cart.length;const it=items();
  if(!it.length){$("cart").innerHTML="<p>Keranjang kosong. <a href='#' onclick=\"go('layanan');return false\">Pilih layanan</a></p>";return}
  const tot=it.reduce((a,i)=>a+i.p,0);
  $("cart").innerHTML=`<table>${it.map(i=>`<tr><td>${esc(i.n)}${i.q?" <small>(harga final via konsultasi)</small>":""}</td><td>${rp(i.p)}</td><td><button class="btn sm alt" onclick="rm('${i.id}')">Hapus</button></td></tr>`).join("")}<tr><th>Total biaya jasa</th><th colspan=2>${rp(tot)}</th></tr></table><div class="note">Biaya pemerintah, PNBP, uji lab, dan pihak ketiga dihitung terpisah dan tidak termasuk total ini.</div>
  <label>Nama lengkap</label><input id="kn"><label>Email</label><input id="ke" type="email"><label>WhatsApp</label><input id="kw" placeholder="Contoh: 081234567890"><label>Nama usaha</label><input id="ku"><label>Jenis usaha</label><select class="jenis" id="kj"></select><label>Wilayah</label><select class="kota" id="kk"></select><label>Alamat usaha</label><textarea id="ka" rows="2"></textarea><br><br><button class="btn" onclick="checkout()">Lanjut ke pembayaran QRIS</button>`;fillKota();fillJenis();}
-function rm(id){cart=cart.filter(x=>x!==id);sv("cart",cart);renderCart();}
+function rm(id){cart=cart.filter(x=>x!==id);if(!cart.length)termsAccepted=false;sv("cart",cart);renderCart();}
 async function checkout(){if(!supabaseClient){alert("Pemesanan belum tersedia: backend Supabase belum dikonfigurasi.");return;}
+ if(!termsAccepted){go("ketentuan");return;}
  const g=i=>$(i).value.trim();if(!g("kn")||!/\S+@\S+\.\S+/.test(g("ke"))||!/^[0-9+]{9,15}$/.test(g("kw"))||!g("ku")){alert("Lengkapi nama, email valid, WhatsApp (angka), dan nama usaha.");return}
  const randomId=new Uint8Array(8);crypto.getRandomValues(randomId);
  const it=items(),jenisLabel=JENIS.find(j=>j.v===g("kj"))?.t||"-",o={id:"RI-"+Array.from(randomId,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase(),nama:g("kn"),email:g("ke").toLowerCase(),wa:g("kw"),usaha:g("ku"),jenis:jenisLabel,kota:g("kk"),alamat:g("ka"),it:it.map(i=>({n:i.n,detail:i.detail,p:i.p,docs:i.docs})),total:it.reduce((a,i)=>a+i.p,0),st:0,paid:false};
