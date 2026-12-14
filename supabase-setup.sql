@@ -35,6 +35,22 @@ create table if not exists public.dashboard_stats (
   completed bigint not null default 0
 );
 
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  rating smallint not null check (rating between 1 and 5),
+  body text not null check (char_length(btrim(body)) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.review_comments (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references public.reviews (id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  body text not null check (char_length(btrim(body)) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+
 insert into public.dashboard_stats (id)
 values (true)
 on conflict (id) do nothing;
@@ -102,6 +118,8 @@ for each statement execute function public.refresh_dashboard_stats();
 alter table public.orders enable row level security;
 alter table public.admin_users enable row level security;
 alter table public.dashboard_stats enable row level security;
+alter table public.reviews enable row level security;
+alter table public.review_comments enable row level security;
 
 drop policy if exists "Public can create pending orders" on public.orders;
 create policy "Public can create pending orders"
@@ -129,12 +147,34 @@ create policy "Anyone can read dashboard aggregates"
 on public.dashboard_stats for select to anon, authenticated
 using (true);
 
+drop policy if exists "Anyone can read reviews" on public.reviews;
+create policy "Anyone can read reviews"
+on public.reviews for select to anon, authenticated
+using (true);
+
+drop policy if exists "Anyone can create reviews" on public.reviews;
+create policy "Anyone can create reviews"
+on public.reviews for insert to anon, authenticated
+with check (char_length(btrim(name)) between 1 and 60 and rating between 1 and 5 and char_length(btrim(body)) between 1 and 1000);
+
+drop policy if exists "Anyone can read review comments" on public.review_comments;
+create policy "Anyone can read review comments"
+on public.review_comments for select to anon, authenticated
+using (true);
+
+drop policy if exists "Anyone can create review comments" on public.review_comments;
+create policy "Anyone can create review comments"
+on public.review_comments for insert to anon, authenticated
+with check (char_length(btrim(name)) between 1 and 60 and char_length(btrim(body)) between 1 and 500);
+
 grant usage on schema public to anon, authenticated;
 grant insert on public.orders to anon, authenticated;
 grant select, update on public.orders to authenticated;
 grant select on public.admin_users to authenticated;
 revoke all on public.dashboard_stats from anon, authenticated;
 grant select on public.dashboard_stats to anon, authenticated;
+revoke all on public.reviews, public.review_comments from public, anon, authenticated;
+grant select, insert on public.reviews, public.review_comments to anon, authenticated;
 revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke all on function public.completed_order_review_details(text, text) from public;

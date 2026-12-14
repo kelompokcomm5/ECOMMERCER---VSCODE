@@ -61,6 +61,12 @@ summary{font-weight:700;cursor:pointer;color:var(--blue)}
 @media(max-width:700px){.stats{grid-template-columns:1fr}.hide-m{display:none}}
 @media(max-width:700px){.looker-frame-wrap{height:72vh;min-height:460px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.rating-stars{display:flex;gap:6px;margin:4px 0 12px}
+.rating-stars button{border:0;background:transparent;color:#aab4b8;font-size:32px;line-height:1;cursor:pointer;padding:0 2px}
+.rating-stars button[aria-pressed="true"],.rating-stars button.active{color:#f0a000}
+.review-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.review-comments{border-top:1px solid var(--soft);margin-top:16px;padding-top:12px}
+.review-comment{border-left:3px solid var(--pink);padding:4px 0 4px 12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -125,11 +131,17 @@ summary{font-weight:700;cursor:pointer;color:var(--blue)}
 <p>Peraturan daerah Jawa Tengah dan kota/kabupaten lainnya dapat dilihat langsung di <a href="https://jdih.jatengprov.go.id/" target="_blank">JDIH Jateng</a> dan JDIH masing-masing daerah.</p></div></section>
 
 <!-- ULASAN -->
-<section class="pg" id="ulasan"><div class="wrap"><h2>Ulasan Pelanggan</h2><div class="grid" id="rev"></div>
-<div class="note">Ulasan terverifikasi hanya untuk pesanan selesai. Masukkan nomor pesanan dan email yang digunakan saat memesan.</div>
-<h3>Tulis ulasan</h3>
-<div class="bar"><input id="rno" placeholder="Nomor pesanan (selesai)"><input id="remail" type="email" placeholder="Email pesanan"><select id="rst"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-<textarea id="rtx" rows="3" placeholder="Pengalaman Anda" style="margin-top:10px"></textarea><br><br><button class="btn" onclick="addRev()">Kirim ulasan</button></div></section>
+<section class="pg" id="ulasan"><div class="wrap"><h2>Ulasan Pelanggan</h2>
+<p>Bagikan pengalaman Anda. Siapa pun dapat menulis ulasan dan memberi komentar.</p>
+<div class="note" id="revNotice" role="status" aria-live="polite" hidden></div>
+<div class="grid" id="rev"></div>
+<h3 style="margin-top:28px">Tulis ulasan</h3>
+<label for="reviewName">Nama</label><input id="reviewName" maxlength="60" placeholder="Nama Anda">
+<label>Rating</label><div class="rating-stars" role="group" aria-label="Pilih rating">
+<button type="button" aria-label="1 bintang" aria-pressed="false" onclick="setReviewRating(1)">★</button><button type="button" aria-label="2 bintang" aria-pressed="false" onclick="setReviewRating(2)">★</button><button type="button" aria-label="3 bintang" aria-pressed="false" onclick="setReviewRating(3)">★</button><button type="button" aria-label="4 bintang" aria-pressed="false" onclick="setReviewRating(4)">★</button><button type="button" aria-label="5 bintang" aria-pressed="true" onclick="setReviewRating(5)">★</button></div>
+<input id="rst" type="hidden" value="5">
+<label for="rtx">Ulasan</label><textarea id="rtx" rows="3" maxlength="1000" placeholder="Ceritakan pengalaman Anda"></textarea>
+<br><br><button class="btn" onclick="addRev()">Kirim ulasan</button></div></section>
 
 <!-- KERANJANG -->
 <section class="pg" id="keranjang"><div class="wrap"><h2>Keranjang &amp; Checkout</h2><div id="cart"></div></div></section>
@@ -204,7 +216,7 @@ const wa=t=>`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t)}`;
 const priceTxt=s=>s.q?`Mulai dari ${rp(s.min)}`:s.min===s.max?rp(s.min):`${rp(s.min)} – ${rp(s.max)}`;
 
 function go(id){document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id===id));scrollTo(0,0);location.hash=id;
- if(id==="keranjang")renderCart();if(id==="admin")renderAdm();if(id==="beranda")stats();if(id==="ulasan")renderRev();}
+ if(id==="keranjang")renderCart();if(id==="admin")renderAdm();if(id==="beranda")stats();if(id==="ulasan")loadReviews();}
 function links(){const m="Halo RuangIzin, saya ingin berkonsultasi mengenai legalitas usaha saya.";
  ["waHero","waFloat"].forEach(i=>$(i).href=wa(m));$("waMerek").href=wa("Halo RuangIzin, saya ingin konsultasi pendaftaran merek.");}
 function stats(){if(!latestStats)return;
@@ -278,14 +290,52 @@ function cekIzin(){const b=$("cb").value,r=[["NIB","Semua usaha perlu identitas 
  if($("cp").checked)r.push(["Dokumen lingkungan (SPPL/UKL-UPL)","Ditentukan lewat penapisan jenis, skala, dan dampak."]);
  const txt=`Halo RuangIzin, hasil cek izin saya (${$("cn").value||"usaha saya"}, ${document.querySelector(".kota").value}): ${r.map(x=>x[0]).join(", ")}. Mohon verifikasi.`;
  $("cres").innerHTML=`<h3 style="margin-top:20px">Rekomendasi awal</h3>${r.map(x=>`<div class="card" style="margin-top:8px"><b>${x[0]}</b><small>${x[1]}</small></div>`).join("")}<div class="note">Bukan keputusan hukum final. Tim harus memverifikasi berdasarkan ketentuan terbaru.</div><a class="btn" target="_blank" href="${wa(txt)}">Konsultasikan Hasil Ini dengan Tim RuangIzin</a>`;}
-function renderRev(){const r=ld("rev",[]).filter(x=>!x.hide);$("rev").innerHTML=r.length?r.map(x=>`<div class="card w"><div>${"★".repeat(x.r)}${"☆".repeat(5-x.r)}</div><b>${esc(x.n)}</b><small>${esc(x.u)} · ${esc(x.s)}</small><p>${esc(x.t)}</p><span class="tag">Terverifikasi</span></div>`).join(""):"<p>Belum ada ulasan.</p>";}
-async function addRev(){if(!supabaseClient){alert("Verifikasi ulasan belum tersedia: backend Supabase belum dikonfigurasi.");return;}
- const id=$("rno").value.trim().toUpperCase(),email=$("remail").value.trim().toLowerCase(),r=ld("rev",[]);
- if(r.some(x=>x.o===id)){alert("Pesanan ini sudah memiliki ulasan.");return}
- let data,error;try{({data,error}=await supabaseClient.rpc("completed_order_review_details",{p_order_id:id,p_email:email}));}catch(e){alert(`Verifikasi pesanan gagal: ${e.message||e}`);return;}
- if(error){alert(`Verifikasi pesanan gagal: ${error.message}`);return;}
- const order=data?.[0];if(!order){alert("Ulasan hanya untuk pesanan selesai. Periksa nomor pesanan dan email.");return}
- r.push({o:id,n:order.customer_name,u:order.business_label,s:order.service_names.join(", "),t:$("rtx").value.slice(0,500),r:+$("rst").value});sv("rev",r);renderRev();$("rtx").value="";}
+function setReviewsNotice(message,isError=false){const notice=$("revNotice");notice.textContent=message;notice.hidden=!message;notice.classList.toggle("note",!!message);notice.style.borderLeftColor=isError?"#b42318":"";}
+function setReviewRating(value){const rating=Math.max(1,Math.min(5,Number(value)||5));$("rst").value=rating;
+ document.querySelectorAll(".rating-stars button").forEach((button,index)=>button.setAttribute("aria-pressed",String(index<rating)));}
+function reviewDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"":new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(date);}
+function reviewErrorMessage(error){const message=error?.message||String(error);
+ return error?.code==="PGRST205"||message.includes("Could not find the table 'public.reviews'")||message.includes("Could not find the table 'public.review_comments'")
+  ?"Tabel ulasan belum tersedia. Jalankan supabase-setup.sql di SQL Editor Supabase.":message;}
+async function loadReviews(preserveNotice=false){
+ const panel=$("rev");if(!panel)return;
+ if(!supabaseClient){panel.innerHTML="<p>Ulasan belum tersedia karena backend belum terhubung.</p>";return;}
+ panel.innerHTML="<p>Memuat ulasan…</p>";if(!preserveNotice)setReviewsNotice("");
+ try{
+  const {data:reviews,error}=await supabaseClient.from("reviews").select("id,name,rating,body,created_at").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const reviewIds=(reviews||[]).map(review=>review.id);
+  let comments=[];
+  if(reviewIds.length){const result=await supabaseClient.from("review_comments").select("id,review_id,name,body,created_at").in("review_id",reviewIds).order("created_at",{ascending:true}).limit(500);if(result.error)throw result.error;comments=result.data||[];}
+  const commentsByReview=new Map();
+  comments.forEach(comment=>{const list=commentsByReview.get(comment.review_id)||[];list.push(comment);commentsByReview.set(comment.review_id,list);});
+  panel.innerHTML=reviews?.length?reviews.map(review=>`<article class="card w review-card" data-review-id="${esc(review.id)}">
+   <div class="review-meta"><b>${esc(review.name)}</b><small>${esc(reviewDate(review.created_at))}</small></div>
+   <div class="price" aria-label="Rating ${review.rating} dari 5">${"★".repeat(review.rating)}${"☆".repeat(5-review.rating)}</div><p>${esc(review.body)}</p>
+   <div class="review-comments"><b>Komentar (${(commentsByReview.get(review.id)||[]).length})</b>
+   ${(commentsByReview.get(review.id)||[]).map(comment=>`<div class="review-comment"><div class="review-meta"><b>${esc(comment.name)}</b><small>${esc(reviewDate(comment.created_at))}</small></div><p>${esc(comment.body)}</p></div>`).join("")}
+   <label>Nama</label><input maxlength="60" data-comment-name placeholder="Nama Anda">
+   <label>Komentar</label><textarea rows="2" maxlength="500" data-comment-body placeholder="Tulis komentar"></textarea>
+   <button class="btn sm" style="margin-top:8px" onclick="addReviewComment(this)">Kirim komentar</button></div>
+  </article>`).join(""):"<p>Belum ada ulasan. Jadilah yang pertama berbagi pengalaman.</p>";
+ }catch(error){panel.innerHTML="<p>Ulasan gagal dimuat. Coba muat ulang halaman.</p>";setReviewsNotice(`Gagal memuat ulasan: ${reviewErrorMessage(error)}`,true);}
+}
+async function addRev(){
+ const name=$("reviewName").value.trim(),body=$("rtx").value.trim(),rating=Number($("rst").value);
+ if(!name||name.length>60||!body||body.length>1000||!Number.isInteger(rating)||rating<1||rating>5){setReviewsNotice("Isi nama, pilih rating, dan tulis ulasan (maksimal 1.000 karakter).",true);return;}
+ if(!supabaseClient){setReviewsNotice("Ulasan tidak dapat dikirim karena backend belum terhubung.",true);return;}
+ try{const {error}=await supabaseClient.from("reviews").insert({name,body,rating});if(error)throw error;
+  $("reviewName").value="";$("rtx").value="";setReviewRating(5);setReviewsNotice("Ulasan berhasil dikirim.");await loadReviews(true);}
+ catch(error){setReviewsNotice(`Ulasan gagal dikirim: ${reviewErrorMessage(error)}`,true);}
+}
+async function addReviewComment(button){
+ const card=button.closest(".review-card"),name=card?.querySelector("[data-comment-name]")?.value.trim(),body=card?.querySelector("[data-comment-body]")?.value.trim(),reviewId=card?.dataset.reviewId;
+ if(!reviewId||!name||name.length>60||!body||body.length>500){setReviewsNotice("Isi nama dan komentar (maksimal 500 karakter).",true);return;}
+ if(!supabaseClient){setReviewsNotice("Komentar tidak dapat dikirim karena backend belum terhubung.",true);return;}
+ try{const {error}=await supabaseClient.from("review_comments").insert({review_id:reviewId,name,body});if(error)throw error;
+  setReviewsNotice("Komentar berhasil dikirim.");await loadReviews(true);}
+ catch(error){setReviewsNotice(`Komentar gagal dikirim: ${reviewErrorMessage(error)}`,true);}
+}
 const LOOKER_STUDIO_EMBED_URL="https://datastudio.google.com/embed/reporting/33ce3e25-5e23-4913-8cbd-43cfd0cbfb43/page/w5TFG";
 function renderGa4Panel(){
  const panel=$("ga4Panel");if(!panel)return;
